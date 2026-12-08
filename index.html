@@ -3,285 +3,467 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APRS Weather Station — YD2AFT-13</title>
+  <title>YD2AFT-13 • APRS Weather</title>
   <style>
     :root {
-      --bg: #090d16;
-      --panel: #111827;
-      --card: #162032;
-      --border: #263349;
+      --bg1: #0b1324;
+      --bg2: #12233d;
+      --surface: rgba(20, 33, 56, 0.86);
+      --tile: rgba(12, 21, 38, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
+      --sub: #9fb0c7;
+      --sky: #38bdf8;
+      --rain: #60a5fa;
+      --sun: #fbbf24;
+      --ok: #34d399;
+      --err: #fbbf24;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 14px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #132238 0%, var(--bg) 55%);
-      color: var(--text);
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
       padding: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.18), transparent 42%),
+        radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.10), transparent 45%),
+        linear-gradient(165deg, var(--bg2) 0%, var(--bg1) 70%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
 
-    .header {
+    .app {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
     }
 
-    .title-group h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-
-    .callsign {
-      color: var(--accent);
-    }
-
-    .meta {
-      margin-top: 5px;
+    .station-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
-      color: var(--muted);
+      font-weight: 600;
+      color: var(--text);
     }
 
-    .status-box {
-      text-align: right;
-    }
-
-    .badge {
+    .live-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: rgba(34, 197, 94, 0.12);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--ok);
+      border: 1px solid rgba(52, 211, 153, 0.3);
     }
 
-    .badge.err {
-      background: rgba(245, 158, 11, 0.12);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.35);
+    .live-badge.warn {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--err);
+      border-color: rgba(251, 191, 36, 0.35);
     }
 
-    .dot {
+    .pulse-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--ok);
+      background: currentColor;
+      animation: pulse 2s infinite ease-in-out;
     }
 
-    .badge.err .dot {
-      background: var(--warn);
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
     }
 
-    .updated {
-      margin-top: 6px;
-      font-size: 12px;
-      color: var(--muted);
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 6px 20px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .grid {
+    .hero-left {
+      min-width: 0;
+    }
+
+    .temp-big {
+      font-size: clamp(48px, 12vw, 68px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .cond-text {
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .loc-text {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    .hero-icon {
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wx-svg {
+      width: 84px;
+      height: 84px;
+      overflow: visible;
+    }
+
+    .anim-float {
+      animation: floatY 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .anim-spin {
+      transform-origin: 56px 28px;
+      animation: slowSpin 18s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .anim-drop1 {
+      animation: dropFall 1.5s linear infinite;
+    }
+
+    .anim-drop2 {
+      animation: dropFall 1.5s linear 0.75s infinite;
+    }
+
+    @keyframes dropFall {
+      0% { transform: translateY(0); opacity: 0.9; }
+      100% { transform: translateY(10px); opacity: 0; }
+    }
+
+    .metrics {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-top: 14px;
+      margin-top: 16px;
     }
 
-    @media (min-width: 600px) {
-      .grid {
-        grid-template-columns: repeat(3, 1fr);
+    @media (min-width: 560px) {
+      .metrics {
+        grid-template-columns: repeat(4, 1fr);
       }
     }
 
-    .card {
-      background: var(--card);
+    .tile {
+      background: var(--tile);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 104px;
     }
 
-    .card-label {
-      font-size: 11px;
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--sub);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--muted);
     }
 
-    .card-value {
-      margin-top: 8px;
-      font-size: 22px;
+    .tile-val {
+      margin-top: 10px;
+      font-size: 20px;
       font-weight: 700;
       color: var(--text);
-      line-height: 1.2;
     }
 
-    .card-sub {
+    .tile-sub {
       margin-top: 4px;
       font-size: 12px;
-      color: var(--muted);
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .packet-box {
+    .wind-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--sky);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .packet-card {
       margin-top: 14px;
-      background: #070b12;
+      background: var(--tile);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 12px 14px;
     }
 
-    .packet-title {
+    .packet-lbl {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      color: var(--muted);
+      color: var(--sub);
       margin-bottom: 6px;
     }
 
-    .packet-code {
+    .packet-raw {
       margin: 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
+      font-size: 12px;
       line-height: 1.5;
       color: #cbd5e1;
       white-space: pre-wrap;
       word-break: break-all;
     }
 
-    .footer {
+    .foot {
       margin-top: 12px;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
       font-size: 12px;
-      color: var(--muted);
+      color: var(--sub);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="panel">
-      <div class="header">
-        <div class="title-group">
-          <h1>APRS WX <span class="callsign" id="st">YD2AFT-13</span></h1>
-          <div class="meta" id="loc">Gununglurah • Fixed Weather Gateway</div>
-        </div>
-        <div class="status-box">
-          <div class="badge" id="badge">
-            <span class="dot"></span>
-            <span id="status-txt">ONLINE</span>
-          </div>
-          <div class="updated" id="upd">Update: -</div>
-        </div>
+  <main class="app">
+    <div class="top-bar">
+      <div class="station-pill">
+        <span id="st">YD2AFT-13</span>
+        <span>•</span>
+        <span style="color:var(--sub); font-weight:500;">APRS Weather</span>
       </div>
-
-      <div class="grid">
-        <div class="card">
-          <div class="card-label">Suhu Udara</div>
-          <div class="card-value" id="temp">- °C</div>
-          <div class="card-sub">Temperatur sekitar</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Kelembapan</div>
-          <div class="card-value" id="hum">- %</div>
-          <div class="card-sub">Kelembapan relatif (RH)</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Tekanan Udara</div>
-          <div class="card-value" id="press">- hPa</div>
-          <div class="card-sub">Barometer permukaan</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Kecepatan Angin</div>
-          <div class="card-value" id="wind-spd">- km/j</div>
-          <div class="card-sub" id="wind-dir">Arah: -</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Curah Hujan</div>
-          <div class="card-value" id="rain">- mm</div>
-          <div class="card-sub">Akumulasi hujan</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Sumber Data</div>
-          <div class="card-value" style="font-size:17px;">APRS-IS</div>
-          <div class="card-sub">Auto-refresh tiap 30 dtk</div>
-        </div>
-      </div>
-
-      <div class="packet-box">
-        <div class="packet-title">Raw APRS Weather Packet</div>
-        <pre class="packet-code" id="pkt">Menunggu data paket APRS...</pre>
-      </div>
-
-      <div class="footer">
-        <span>Stasiun Amatir Radio • YD2AFT</span>
-        <span id="json-src">Source: wx.json</span>
+      <div class="live-badge" id="badge">
+        <span class="pulse-dot"></span>
+        <span id="badge-txt">LIVE</span>
       </div>
     </div>
-  </div>
+
+    <section class="hero">
+      <div class="hero-left">
+        <div class="temp-big" id="temp">--°</div>
+        <div class="cond-text" id="cond">Memuat cuaca...</div>
+        <div class="loc-text" id="loc">Gununglurah</div>
+      </div>
+
+      <div class="hero-icon" id="wx-icon" aria-hidden="true">
+        <svg class="wx-svg" viewBox="0 0 84 84">
+          <g class="anim-spin">
+            <circle cx="56" cy="28" r="11" fill="#fbbf24" />
+            <g stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
+              <line x1="56" y1="10" x2="56" y2="14" />
+              <line x1="56" y1="42" x2="56" y2="46" />
+              <line x1="38" y1="28" x2="42" y2="28" />
+              <line x1="70" y1="28" x2="74" y2="28" />
+            </g>
+          </g>
+          <g class="anim-float">
+            <path d="M24 58h34a12 12 0 0 0 1-24 16 16 0 0 0-31-4A11 11 0 0 0 24 58z" fill="#e2e8f0" />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="tile">
+        <div class="tile-head">
+          <span>Kelembapan</span>
+          <span>💧</span>
+        </div>
+        <div class="tile-val" id="hum">--%</div>
+        <div class="tile-sub">💧 Relatif udara</div>
+      </div>
+
+      <div class="tile">
+        <div class="tile-head">
+          <span>Angin</span>
+          <span class="wind-arrow" id="wind-arrow" title="Arah angin">↑</span>
+        </div>
+        <div class="tile-val" id="wind-spd">-- km/j</div>
+        <div class="tile-sub">Arah: <strong id="wind-dir" style="color:var(--text);">--</strong></div>
+      </div>
+
+      <div class="tile">
+        <div class="tile-head">
+          <span>Tekanan</span>
+          <span>⏲️</span>
+        </div>
+        <div class="tile-val" id="press">-- hPa</div>
+        <div class="tile-sub">Barometer</div>
+      </div>
+
+      <div class="tile">
+        <div class="tile-head">
+          <span>Hujan</span>
+          <span>🌧️</span>
+        </div>
+        <div class="tile-val" id="rain">-- mm</div>
+        <div class="tile-sub" id="rain-note">Kering</div>
+      </div>
+    </section>
+
+    <section class="packet-card">
+      <div class="packet-lbl">APRS Telemetry Packet</div>
+      <pre class="packet-raw" id="pkt">Menunggu paket APRS...</pre>
+    </section>
+
+    <footer class="foot">
+      <span id="upd">Update: -</span>
+      <span>Auto-sync 30s</span>
+    </footer>
+  </main>
 
   <script>
+    const DIR_TO_DEG = {
+      N: 0, NNE: 22.5, NE: 45, ENE: 67.5,
+      E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
+      S: 180, SSW: 202.5, SW: 225, WSW: 247.5,
+      W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
+      U: 0, T: 0, B: 90, S2: 180, B2: 270
+    };
+
+    function getWindAngle(d) {
+      if (typeof d.wind_deg === 'number' && !Number.isNaN(d.wind_deg)) {
+        return d.wind_deg;
+      }
+      const key = String(d.wind_dir || '').trim().toUpperCase();
+      if (key in DIR_TO_DEG) return DIR_TO_DEG[key];
+      const num = parseFloat(key);
+      return Number.isNaN(num) ? 0 : num;
+    }
+
+    function renderIcon(rainMm, humPct) {
+      const box = document.getElementById('wx-icon');
+      if ((rainMm ?? 0) > 0) {
+        box.innerHTML = `
+          <svg class="wx-svg" viewBox="0 0 84 84">
+            <g class="anim-float">
+              <path d="M22 50h36a11 11 0 0 0 1-22 15 15 0 0 0-29-4A10 10 0 0 0 22 50z" fill="#cbd5e1" />
+            </g>
+            <line class="anim-drop1" x1="32" y1="56" x2="29" y2="66" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" />
+            <line class="anim-drop2" x1="48" y1="56" x2="45" y2="66" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" />
+          </svg>`;
+        return 'Hujan';
+      }
+      if ((humPct ?? 0) >= 85) {
+        box.innerHTML = `
+          <svg class="wx-svg" viewBox="0 0 84 84">
+            <g class="anim-float">
+              <path d="M22 54h38a11 11 0 0 0 1-22 15 15 0 0 0-29-4A10 10 0 0 0 22 54z" fill="#94a3b8" />
+            </g>
+          </svg>`;
+        return 'Berawan Tebal';
+      }
+      box.innerHTML = `
+        <svg class="wx-svg" viewBox="0 0 84 84">
+          <g class="anim-spin">
+            <circle cx="56" cy="28" r="11" fill="#fbbf24" />
+            <g stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
+              <line x1="56" y1="10" x2="56" y2="14" />
+              <line x1="56" y1="42" x2="56" y2="46" />
+              <line x1="38" y1="28" x2="42" y2="28" />
+              <line x1="70" y1="28" x2="74" y2="28" />
+            </g>
+          </g>
+          <g class="anim-float">
+            <path d="M24 58h34a12 12 0 0 0 1-24 16 16 0 0 0-31-4A11 11 0 0 0 24 58z" fill="#e2e8f0" />
+          </g>
+        </svg>`;
+      return 'Cerah Berawan';
+    }
+
     async function loadWx() {
       const badge = document.getElementById('badge');
-      const statusTxt = document.getElementById('status-txt');
+      const badgeTxt = document.getElementById('badge-txt');
 
       try {
         const res = await fetch('wx.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
 
+        const temp = d.temp_c ?? null;
+        const hum = d.humidity_pct ?? null;
+        const press = d.pressure_hpa ?? null;
+        const spd = d.wind_speed_kmh ?? null;
+        const rain = d.rain_mm ?? 0;
+        const angle = getWindAngle(d);
+
         document.getElementById('st').textContent = d.station || 'YD2AFT-13';
-        document.getElementById('loc').textContent = (d.location || 'Gununglurah') + ' • Fixed APRS Weather Station';
+        document.getElementById('loc').textContent = d.location || 'Gununglurah';
+        document.getElementById('temp').textContent = temp !== null ? `${temp}°` : '--°';
+        document.getElementById('cond').textContent = renderIcon(rain, hum);
+
+        document.getElementById('hum').textContent = hum !== null ? `${hum}%` : '--%';
+        document.getElementById('wind-spd').textContent = spd !== null ? `${spd} km/j` : '-- km/j';
+        document.getElementById('wind-dir').textContent = d.wind_dir || '-';
+        document.getElementById('wind-arrow').style.transform = `rotate(${angle}deg)`;
+
+        document.getElementById('press').textContent = press !== null ? `${press} hPa` : '-- hPa';
+        document.getElementById('rain').textContent = `${rain} mm`;
+        document.getElementById('rain-note').textContent = rain > 0 ? '🌧️ Ada hujan' : '💧 Kering';
+
+        document.getElementById('pkt').textContent = d.aprs_packet || '-';
         document.getElementById('upd').textContent = 'Update: ' + (d.updated_at || '-');
 
-        document.getElementById('temp').textContent = (d.temp_c ?? '-') + ' °C';
-        document.getElementById('hum').textContent = (d.humidity_pct ?? '-') + ' %';
-        document.getElementById('press').textContent = (d.pressure_hpa ?? '-') + ' hPa';
-        document.getElementById('wind-spd').textContent = (d.wind_speed_kmh ?? '-') + ' km/j';
-        document.getElementById('wind-dir').textContent = 'Arah: ' + (d.wind_dir || '-');
-        document.getElementById('rain').textContent = (d.rain_mm ?? '-') + ' mm';
-        document.getElementById('pkt').textContent = d.aprs_packet || '-';
-
-        badge.classList.remove('err');
-        statusTxt.textContent = 'ONLINE';
+        badge.classList.remove('warn');
+        badgeTxt.textContent = 'LIVE';
       } catch (e) {
-        badge.classList.add('err');
-        statusTxt.textContent = 'SYNC ERROR';
+        badge.classList.add('warn');
+        badgeTxt.textContent = 'OFFLINE';
         document.getElementById('upd').textContent = 'Gagal memuat wx.json';
       }
     }
