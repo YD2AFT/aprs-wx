@@ -3,472 +3,421 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YD2AFT-13 • APRS Weather</title>
+  <title>YD2AFT-13 • APRS Weather Station</title>
   <style>
     :root {
-      --bg1: #0b1324;
-      --bg2: #12233d;
-      --surface: rgba(20, 33, 56, 0.88);
-      --tile: rgba(12, 21, 38, 0.74);
+      --bg: #070d19;
+      --panel: #0e1729;
+      --card: #132038;
+      --card-2: #172744;
       --border: rgba(148, 163, 184, 0.16);
-      --text: #f8fafc;
-      --sub: #9fb0c7;
-      --sky: #38bdf8;
-      --ok: #34d399;
-      --err: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --rain: #60a5fa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
     }
-
-    * { box-sizing: border-box; }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      padding: 16px;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #112240 0%, var(--bg) 55%);
       color: var(--text);
-      background:
-        radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.18), transparent 42%),
-        radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.10), transparent 45%),
-        linear-gradient(165deg, var(--bg2) 0%, var(--bg1) 70%);
+      min-height: 100vh;
+      padding: 16px;
       display: flex;
       justify-content: center;
-      align-items: flex-start;
     }
-
-    .app {
-      width: 100%;
-      max-width: 680px;
-      background: var(--surface);
-      backdrop-filter: blur(14px);
+    .wrap { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      position: relative;
+      overflow: hidden;
+      background: rgba(14, 23, 41, 0.92);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .title { font-size: 13px; letter-spacing: 0.06em; font-weight: 700; color: #cbd5e1; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35);
     }
-
-    .station-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .live-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--ok);
-      border: 1px solid rgba(52, 211, 153, 0.3);
-    }
-
-    .live-badge.warn {
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--err);
-      border-color: rgba(251, 191, 36, 0.35);
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse 2s infinite ease-in-out;
-    }
-
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.55; }
-    }
+    .badge.stale { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .badge.stale .dot { background: var(--warn); }
 
     .hero {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 12px 6px 20px;
-      border-bottom: 1px solid var(--border);
+      position: relative;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(19, 32, 56, 0.85));
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      margin-bottom: 14px;
+      overflow: hidden;
     }
+    .temp { font-size: 46px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+    .cond { font-size: 15px; font-weight: 700; margin-top: 6px; color: #e2e8f0; }
+    .loc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .coord { font-size: 11px; color: #7dd3fc; margin-top: 4px; font-family: ui-monospace, monospace; }
 
-    .hero-left {
-      min-width: 0;
+    /* Animasi cuaca hujan */
+    .rain-layer {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      transition: opacity 0.4s ease; z-index: 1;
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.25) 0%, rgba(15, 23, 42, 0.55) 100%);
     }
-
-    .temp-big {
-      font-size: clamp(48px, 12vw, 68px);
-      font-weight: 300;
-      line-height: 1;
-      letter-spacing: -2px;
+    .is-raining .rain-layer { opacity: 1; }
+    .drop {
+      position: absolute; top: -20px; width: 2px; height: 14px; border-radius: 99px;
+      background: linear-gradient(to bottom, rgba(147, 197, 253, 0), rgba(147, 197, 253, 0.85));
+      animation: fall linear infinite;
     }
-
-    .cond-text {
-      margin-top: 8px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text);
+    @keyframes fall {
+      0% { transform: translate(0, -18px); opacity: 0; }
+      15% { opacity: 0.9; }
+      100% { transform: translate(-10px, 150px); opacity: 0; }
     }
-
-    .loc-text {
-      margin-top: 4px;
-      font-size: 13px;
-      color: var(--sub);
-    }
-
-    .hero-icon {
-      width: 88px;
-      height: 88px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .wx-svg {
-      width: 84px;
-      height: 84px;
-      overflow: visible;
-    }
-
-    .anim-float {
-      animation: floatY 3.6s ease-in-out infinite;
-    }
-
-    @keyframes floatY {
+    .cloud-bob { animation: bob 3s ease-in-out infinite; transform-origin: center; }
+    @keyframes bob {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
+      50% { transform: translateY(3px); }
     }
+    .hero-left, .hero-right { position: relative; z-index: 2; }
 
-    .anim-spin {
-      transform-origin: 56px 28px;
-      animation: slowSpin 18s linear infinite;
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 13px; display: flex; flex-direction: column; gap: 4px;
     }
+    .card-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .val { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .arrow-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .wind-arrow { display: inline-block; transition: transform 0.35s ease; color: var(--accent); font-weight: 800; }
 
-    @keyframes slowSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    .pkt {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 13px; margin-bottom: 12px;
     }
+    .pkt-lbl { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+    .pkt-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #bae6fd; word-break: break-all; }
 
-    .anim-drop1 {
-      animation: dropFall 1.5s linear infinite;
+    .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted); }
+    .btn {
+      background: var(--card-2); color: #e2e8f0; border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; font-size: 11px; cursor: pointer;
     }
+    .btn:hover { border-color: var(--accent); }
 
-    .anim-drop2 {
-      animation: dropFall 1.5s linear 0.75s infinite;
+    /* Riwayat 3 Hari */
+    .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .hist-title { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-
-    @keyframes dropFall {
-      0% { transform: translateY(0); opacity: 0.9; }
-      100% { transform: translateY(10px); opacity: 0; }
+    .tab.active { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    canvas { width: 100%; height: 150px; display: block; background: var(--card); border-radius: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
+    .log-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-row {
+      display: grid; grid-template-columns: 1.35fr 0.8fr 0.8fr 0.8fr; gap: 6px;
+      font-size: 11px; padding: 7px 10px; border-radius: 10px;
+      background: var(--card); border: 1px solid rgba(148, 163, 184, 0.08);
     }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    @media (min-width: 560px) {
-      .metrics {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    .tile {
-      background: var(--tile);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 104px;
-    }
-
-    .tile-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--sub);
-      font-weight: 600;
-    }
-
-    .tile-val {
-      margin-top: 10px;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .tile-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--sub);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .wind-arrow {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--sky);
-      font-size: 14px;
-      font-weight: 700;
-      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .packet-card {
-      margin-top: 14px;
-      background: var(--tile);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-    }
-
-    .packet-lbl {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--sub);
-      margin-bottom: 6px;
-    }
-
-    .packet-raw {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
-
-    .foot {
-      margin-top: 12px;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--sub);
-    }
+    .log-time { color: var(--muted); font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
-  <main class="app">
-    <div class="top-bar">
-      <div class="station-pill">
-        <span id="st">YD2AFT-13</span>
-        <span>•</span>
-        <span style="color:var(--sub); font-weight:500;">APRS Weather</span>
-      </div>
-      <div class="live-badge" id="badge">
-        <span class="pulse-dot"></span>
-        <span id="badge-txt">LIVE</span>
-      </div>
-    </div>
-
-    <section class="hero">
-      <div class="hero-left">
-        <div class="temp-big" id="temp">--°</div>
-        <div class="cond-text" id="cond">Memuat cuaca...</div>
-        <div class="loc-text" id="loc">Gununglurah</div>
+  <div class="wrap">
+    <section class="panel" id="mainPanel">
+      <div class="top">
+        <div class="title" id="stationTitle">YD2AFT-13 • APRS WEATHER</div>
+        <div class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">LIVE</span></div>
       </div>
 
-      <div class="hero-icon" id="wx-icon" aria-hidden="true">
-        <svg class="wx-svg" viewBox="0 0 84 84">
-          <g class="anim-spin">
-            <circle cx="56" cy="28" r="11" fill="#fbbf24" />
-            <g stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
-              <line x1="56" y1="10" x2="56" y2="14" />
-              <line x1="56" y1="42" x2="56" y2="46" />
-              <line x1="38" y1="28" x2="42" y2="28" />
-              <line x1="70" y1="28" x2="74" y2="28" />
-            </g>
-          </g>
-          <g class="anim-float">
-            <path d="M24 58h34a12 12 0 0 0 1-24 16 16 0 0 0-31-4A11 11 0 0 0 24 58z" fill="#e2e8f0" />
-          </g>
-        </svg>
+      <div class="hero" id="heroBox">
+        <div class="rain-layer" id="rainLayer"></div>
+        <div class="hero-left">
+          <div class="temp" id="tempVal">--.-°</div>
+          <div class="cond" id="condText">Memuat data...</div>
+          <div class="loc" id="locText">Gununglurah</div>
+          <div class="coord" id="coordText">-7.3333, 109.1667</div>
+        </div>
+        <div class="hero-right" id="wxIcon"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-top"><span>Kelembapan</span><span>💧</span></div>
+          <div class="val" id="humVal">--%</div>
+          <div class="sub" id="dewVal">Titik embun: --.-°C</div>
+        </div>
+
+        <div class="card">
+          <div class="card-top"><span>Angin</span><span>🍃</span></div>
+          <div class="val arrow-wrap">
+            <span id="windVal">-- km/j</span>
+            <span class="wind-arrow" id="windArrow">↑</span>
+          </div>
+          <div class="sub" id="windMeta">Arah: - (--°) • Gust: -- km/j</div>
+        </div>
+
+        <div class="card">
+          <div class="card-top"><span>Tekanan</span><span>⏲️</span></div>
+          <div class="val" id="pressVal">---.- hPa</div>
+          <div class="sub">Barometer stasiun</div>
+        </div>
+
+        <div class="card">
+          <div class="card-top"><span>Hujan</span><span>🌧️</span></div>
+          <div class="val" id="rain1hVal">0.0 mm</div>
+          <div class="sub" id="rain24hVal">24 jam: 0.0 mm</div>
+        </div>
+      </div>
+
+      <div class="pkt">
+        <div class="pkt-lbl">APRS TELEMETRY PACKET</div>
+        <div class="pkt-code" id="pktVal">-</div>
+      </div>
+
+      <div class="foot">
+        <span id="updText">Update: -</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span>Auto-sync 30s</span>
+          <button class="btn" id="btnRefresh" type="button">Refresh</button>
+        </div>
       </div>
     </section>
 
-    <section class="metrics">
-      <div class="tile">
-        <div class="tile-head">
-          <span>Kelembapan</span>
-          <span>💧</span>
+    <section class="panel">
+      <div class="hist-head">
+        <div class="hist-title" id="histTitle">Riwayat 3 Hari (0 entri)</div>
+        <div class="tabs">
+          <button class="tab active" data-metric="temp" type="button">Suhu</button>
+          <button class="tab" data-metric="press" type="button">Tekanan</button>
+          <button class="tab" data-metric="rain" type="button">Hujan</button>
         </div>
-        <div class="tile-val" id="hum">--%</div>
-        <div class="tile-sub">💧 Relatif udara</div>
       </div>
-
-      <div class="tile">
-        <div class="tile-head">
-          <span>Angin</span>
-          <span class="wind-arrow" id="wind-arrow" title="Arah angin">↑</span>
-        </div>
-        <div class="tile-val" id="wind-spd">-- km/j</div>
-        <div class="tile-sub">Arah: <strong id="wind-dir" style="color:var(--text);">--</strong></div>
-      </div>
-
-      <div class="tile">
-        <div class="tile-head">
-          <span>Tekanan</span>
-          <span>⏲️</span>
-        </div>
-        <div class="tile-val" id="press">-- hPa</div>
-        <div class="tile-sub">Barometer</div>
-      </div>
-
-      <div class="tile">
-        <div class="tile-head">
-          <span>Hujan</span>
-          <span>🌧️</span>
-        </div>
-        <div class="tile-val" id="rain">-- mm</div>
-        <div class="tile-sub" id="rain-note">💧 Kering</div>
+      <canvas id="chartCanvas" width="480" height="150"></canvas>
+      <div class="log-list" id="logList"></div>
+      <div class="foot" style="margin-top:10px;">
+        <span>Disimpan lokal di browser (maks. 72 jam)</span>
+        <button class="btn" id="btnClearHist" type="button">Hapus Riwayat</button>
       </div>
     </section>
-
-    <section class="packet-card">
-      <div class="packet-lbl">APRS Telemetry Packet</div>
-      <pre class="packet-raw" id="pkt">Menunggu paket APRS...</pre>
-    </section>
-
-    <footer class="foot">
-      <span id="upd">Update: -</span>
-      <span>Auto-sync 30s</span>
-    </footer>
-  </main>
+  </div>
 
   <script>
-    const DIR_TO_DEG = {
-      N: 0, NNE: 22.5, NE: 45, ENE: 67.5,
-      E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
-      S: 180, SSW: 202.5, SW: 225, WSW: 247.5,
-      W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
-      U: 0, T: 0, B: 90, S2: 180, B2: 270
-    };
+    const JSON_URL = "./wx.json";
+    const HIST_KEY = "yd2aft_aprs_wx_3d_v1";
+    const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+    let activeMetric = "temp";
 
-    function getWindAngle(w) {
-      if (typeof w.wind_deg === 'number' && !Number.isNaN(w.wind_deg)) {
-        return w.wind_deg;
+    // Buat rintik hujan untuk animasi saat cuaca hujan
+    (function initRainDrops() {
+      const layer = document.getElementById("rainLayer");
+      for (let i = 0; i < 24; i++) {
+        const d = document.createElement("span");
+        d.className = "drop";
+        d.style.left = `${(i * 4.2) % 98}%`;
+        d.style.animationDuration = `${0.65 + (i % 5) * 0.14}s`;
+        d.style.animationDelay = `${(i % 7) * 0.12}s`;
+        layer.appendChild(d);
       }
-      const key = String(w.wind_dir || '').trim().toUpperCase();
-      if (key in DIR_TO_DEG) return DIR_TO_DEG[key];
-      const num = parseFloat(key);
-      return Number.isNaN(num) ? 0 : num;
+    })();
+
+    function setWeatherVisual(rainMm, humPct) {
+      const isRain = Number(rainMm) > 0;
+      const panel = document.getElementById("mainPanel");
+      const iconBox = document.getElementById("wxIcon");
+      const condEl = document.getElementById("condText");
+
+      if (isRain) {
+        panel.classList.add("is-raining");
+        condEl.textContent = Number(rainMm) >= 2.5 ? "Hujan Sedang / Lebat" : "Hujan Ringan";
+        iconBox.innerHTML = `
+          <svg width="64" height="56" viewBox="0 0 64 56" fill="none">
+            <g class="cloud-bob">
+              <path d="M18 36h28a10 10 0 0 0 1-20 14 14 0 0 0-27-3A9 9 0 0 0 18 36Z" fill="#94a3b8"/>
+            </g>
+            <line x1="22" y1="41" x2="18" y2="51" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="33" y1="41" x2="29" y2="51" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="44" y1="41" x2="40" y2="51" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`;
+      } else {
+        panel.classList.remove("is-raining");
+        condEl.textContent = Number(humPct) >= 85 ? "Berawan Tebal / Lembap" : "Cerah Berawan";
+        iconBox.innerHTML = `
+          <svg width="60" height="48" viewBox="0 0 60 48" fill="none">
+            <path d="M16 38h28a9 9 0 0 0 .8-18A13 13 0 0 0 19.5 17 8 8 0 0 0 16 38Z" fill="#64748b"/>
+          </svg>`;
+      }
     }
 
-    function renderIcon(rainMm, humPct) {
-      const box = document.getElementById('wx-icon');
-      if ((rainMm ?? 0) > 0) {
-        box.innerHTML = `
-          <svg class="wx-svg" viewBox="0 0 84 84">
-            <g class="anim-float">
-              <path d="M22 50h36a11 11 0 0 0 1-22 15 15 0 0 0-29-4A10 10 0 0 0 22 50z" fill="#cbd5e1" />
-            </g>
-            <line class="anim-drop1" x1="32" y1="56" x2="29" y2="66" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" />
-            <line class="anim-drop2" x1="48" y1="56" x2="45" y2="66" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" />
-          </svg>`;
-        return 'Hujan';
-      }
-      if ((humPct ?? 0) >= 85) {
-        box.innerHTML = `
-          <svg class="wx-svg" viewBox="0 0 84 84">
-            <g class="anim-float">
-              <path d="M22 54h38a11 11 0 0 0 1-22 15 15 0 0 0-29-4A10 10 0 0 0 22 54z" fill="#94a3b8" />
-            </g>
-          </svg>`;
-        return 'Berawan Tebal';
-      }
-      box.innerHTML = `
-        <svg class="wx-svg" viewBox="0 0 84 84">
-          <g class="anim-spin">
-            <circle cx="56" cy="28" r="11" fill="#fbbf24" />
-            <g stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
-              <line x1="56" y1="10" x2="56" y2="14" />
-              <line x1="56" y1="42" x2="56" y2="46" />
-              <line x1="38" y1="28" x2="42" y2="28" />
-              <line x1="70" y1="28" x2="74" y2="28" />
-            </g>
-          </g>
-          <g class="anim-float">
-            <path d="M24 58h34a12 12 0 0 0 1-24 16 16 0 0 0-31-4A11 11 0 0 0 24 58z" fill="#e2e8f0" />
-          </g>
-        </svg>`;
-      return 'Cerah Berawan';
-    }
-
-    async function loadWx() {
-      const badge = document.getElementById('badge');
-      const badgeTxt = document.getElementById('badge-txt');
-
+    function loadHistory() {
       try {
-        const res = await fetch('wx.json?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const d = await res.json();
-        const w = d.weather || d;
-
-        const temp = w.temp_c ?? null;
-        const hum = w.humidity_pct ?? null;
-        const press = w.pressure_hpa ?? null;
-        const spd = w.wind_speed_kmh ?? null;
-        const rain = w.rain_mm ?? 0;
-        const angle = getWindAngle(w);
-
-        document.getElementById('st').textContent = d.station || 'YD2AFT-13';
-        document.getElementById('loc').textContent = d.location || 'Gununglurah';
-        document.getElementById('temp').textContent = temp !== null ? `${temp}°` : '--°';
-        document.getElementById('cond').textContent = renderIcon(rain, hum);
-
-        document.getElementById('hum').textContent = hum !== null ? `${hum}%` : '--%';
-        document.getElementById('wind-spd').textContent = spd !== null ? `${spd} km/j` : '-- km/j';
-        document.getElementById('wind-dir').textContent = w.wind_dir || '-';
-        document.getElementById('wind-arrow').style.transform = `rotate(${angle}deg)`;
-
-        document.getElementById('press').textContent = press !== null ? `${press} hPa` : '-- hPa';
-        document.getElementById('rain').textContent = `${rain} mm`;
-        document.getElementById('rain-note').textContent = rain > 0 ? '🌧️ Ada hujan' : '💧 Kering';
-
-        document.getElementById('pkt').textContent = d.aprs_packet || '-';
-        document.getElementById('upd').textContent = 'Update: ' + (d.updated_at || '-');
-
-        badge.classList.remove('warn');
-        badgeTxt.textContent = 'LIVE';
-      } catch (e) {
-        badge.classList.add('warn');
-        badgeTxt.textContent = 'OFFLINE';
-        document.getElementById('upd').textContent = 'Gagal memuat wx.json';
+        const raw = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+        const cutoff = Date.now() - THREE_DAYS_MS;
+        const clean = Array.isArray(raw) ? raw.filter(item => item && item.ts >= cutoff) : [];
+        localStorage.setItem(HIST_KEY, JSON.stringify(clean));
+        return clean;
+      } catch {
+        return [];
       }
     }
 
-    loadWx();
-    setInterval(loadWx, 30000);
+    function appendHistory(data) {
+      const w = data.weather || {};
+      const list = loadHistory();
+      const stampKey = data.updated_at || "";
+      const last = list[list.length - 1];
+      if (!last || last.label !== stampKey) {
+        list.push({
+          ts: Date.now(),
+          label: stampKey || new Date().toLocaleString("id-ID"),
+          temp: w.temp_c != null ? Number(w.temp_c) : null,
+          press: w.pressure_hpa != null ? Number(w.pressure_hpa) : null,
+          rain: w.rain_mm != null ? Number(w.rain_mm) : 0
+        });
+        const cutoff = Date.now() - THREE_DAYS_MS;
+        const trimmed = list.filter(x => x.ts >= cutoff).slice(-1500);
+        localStorage.setItem(HIST_KEY, JSON.stringify(trimmed));
+      }
+      return loadHistory();
+    }
+
+    function renderHistory(list) {
+      document.getElementById("histTitle").textContent = `Riwayat 3 Hari (${list.length} entri)`;
+      const canvas = document.getElementById("chartCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const vals = list.map(item => {
+        if (activeMetric === "press") return item.press;
+        if (activeMetric === "rain") return item.rain;
+        return item.temp;
+      }).filter(v => v !== null && !Number.isNaN(v));
+
+      if (vals.length < 2) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText("Menunggu minimal 2 titik data tersimpan untuk menggambar grafik...", 16, 78);
+      } else {
+        let minV = Math.min(...vals);
+        let maxV = Math.max(...vals);
+        if (activeMetric === "rain") { minV = 0; maxV = Math.max(maxV, 1); }
+        if (minV === maxV) { minV -= 1; maxV += 1; }
+
+        const padL = 42, padR = 14, padT = 16, padB = 22;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        ctx.strokeStyle = "rgba(148,163,184,0.18)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.fillText(maxV.toFixed(1), 4, padT + 8);
+        ctx.fillText(minV.toFixed(1), 4, padT + plotH);
+
+        ctx.strokeStyle = activeMetric === "rain" ? "#60a5fa" : "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        vals.forEach((v, idx) => {
+          const x = padL + (idx / (vals.length - 1)) * plotW;
+          const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      const logEl = document.getElementById("logList");
+      const recent = [...list].reverse().slice(0, 30);
+      logEl.innerHTML = recent.map(r => `
+        <div class="log-row">
+          <span class="log-time">${r.label}</span>
+          <span>${r.temp != null ? r.temp.toFixed(1) + "°C" : "-"}</span>
+          <span>${r.press != null ? r.press.toFixed(1) + " hPa" : "-"}</span>
+          <span>${r.rain != null ? r.rain.toFixed(1) + " mm" : "0.0 mm"}</span>
+        </div>
+      `).join("") || `<div class="sub" style="padding:8px;">Belum ada data riwayat.</div>`;
+    }
+
+    async function loadWeather() {
+      try {
+        const res = await fetch(`${JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const w = data.weather || {};
+        const c = data.coordinates || {};
+
+        document.getElementById("stationTitle").textContent = `${data.station || "YD2AFT-13"} • APRS WEATHER`;
+        document.getElementById("tempVal").textContent = w.temp_c != null ? `${Number(w.temp_c).toFixed(1)}°` : "--.-°";
+        document.getElementById("locText").textContent = `${data.location || "Gununglurah"} (${data.callsign || "YD2AFT"})`;
+        document.getElementById("coordText").textContent = `${c.lat ?? "-7.3333"}, ${c.lon ?? "109.1667"} • ${c.aprs_pos || ""}`;
+
+        document.getElementById("humVal").textContent = w.humidity_pct != null ? `${w.humidity_pct}%` : "--%";
+        document.getElementById("dewVal").textContent = `Titik embun: ${w.dew_point_c != null ? Number(w.dew_point_c).toFixed(1) + "°C" : "--.-°C"}`;
+
+        const wSpd = w.wind_speed_kmh != null ? Number(w.wind_speed_kmh).toFixed(1) : "--.-";
+        const wGust = w.wind_gust_kmh != null ? Number(w.wind_gust_kmh).toFixed(1) : "--.-";
+        const wDeg = w.wind_deg != null ? Number(w.wind_deg) : null;
+        document.getElementById("windVal").textContent = `${wSpd} km/j`;
+        document.getElementById("windMeta").textContent = `Arah: ${w.wind_dir || "-"} (${wDeg != null ? wDeg + "°" : "-"}) • Gust: ${wGust} km/j`;
+        document.getElementById("windArrow").style.transform = `rotate(${wDeg != null ? wDeg : 0}deg)`;
+
+        document.getElementById("pressVal").textContent = w.pressure_hpa != null ? `${Number(w.pressure_hpa).toFixed(1)} hPa` : "---.- hPa";
+
+        const rain1h = w.rain_mm != null ? Number(w.rain_mm) : 0;
+        const rain24h = w.rain_24h_mm != null ? Number(w.rain_24h_mm) : 0;
+        document.getElementById("rain1hVal").textContent = `${rain1h.toFixed(1)} mm`;
+        document.getElementById("rain24hVal").textContent = `24 jam: ${rain24h.toFixed(1)} mm`;
+
+        document.getElementById("pktVal").textContent = data.aprs_packet || "-";
+        document.getElementById("updText").textContent = `Update: ${data.updated_at || "-"}`;
+
+        setWeatherVisual(rain1h, w.humidity_pct);
+
+        const badge = document.getElementById("statusBadge");
+        const stText = document.getElementById("statusText");
+        badge.classList.remove("stale");
+        stText.textContent = "LIVE";
+
+        const hist = appendHistory(data);
+        renderHistory(hist);
+      } catch {
+        const badge = document.getElementById("statusBadge");
+        badge.classList.add("stale");
+        document.getElementById("statusText").textContent = "OFFLINE / RETRY";
+        renderHistory(loadHistory());
+      }
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMetric = btn.dataset.metric;
+        renderHistory(loadHistory());
+      });
+    });
+
+    document.getElementById("btnRefresh").addEventListener("click", loadWeather);
+    document.getElementById("btnClearHist").addEventListener("click", () => {
+      localStorage.removeItem(HIST_KEY);
+      renderHistory([]);
+    });
+
+    loadWeather();
+    setInterval(loadWeather, 30000);
   </script>
 </body>
 </html>
