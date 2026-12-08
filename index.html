@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -59,11 +59,18 @@
       overflow: hidden;
     }
     .temp { font-size: 46px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
-    .cond { font-size: 15px; font-weight: 700; margin-top: 6px; color: #e2e8f0; }
-    .loc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .cond { font-size: 14px; font-weight: 600; margin-top: 6px; color: #cbd5e1; }
+    .loc {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
     .coord { font-size: 11px; color: #7dd3fc; margin-top: 4px; font-family: ui-monospace, monospace; }
 
-    /* Animasi cuaca hujan */
+    /* Rain weather animation */
     .rain-layer {
       position: absolute; inset: 0; pointer-events: none; opacity: 0;
       transition: opacity 0.4s ease; z-index: 1;
@@ -112,7 +119,7 @@
     }
     .btn:hover { border-color: var(--accent); }
 
-    /* Riwayat 3 Hari */
+    /* Last 1 Hour Trend */
     .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .hist-title { font-size: 13px; font-weight: 700; color: #e2e8f0; }
     .tabs { display: flex; gap: 6px; }
@@ -122,7 +129,7 @@
     }
     .tab.active { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
     canvas { width: 100%; height: 150px; display: block; background: var(--card); border-radius: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
-    .log-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-list { max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
     .log-row {
       display: grid; grid-template-columns: 1.35fr 0.8fr 0.8fr 0.8fr; gap: 6px;
       font-size: 11px; padding: 7px 10px; border-radius: 10px;
@@ -143,8 +150,8 @@
         <div class="rain-layer" id="rainLayer"></div>
         <div class="hero-left">
           <div class="temp" id="tempVal">--.-°</div>
-          <div class="cond" id="condText">Memuat data...</div>
-          <div class="loc" id="locText">Gununglurah</div>
+          <div class="cond" id="condText">Loading data...</div>
+          <div class="loc" id="locText">GUNUNGLURAH (YD2AFT)</div>
           <div class="coord" id="coordText">-7.3333, 109.1667</div>
         </div>
         <div class="hero-right" id="wxIcon"></div>
@@ -152,30 +159,30 @@
 
       <div class="grid">
         <div class="card">
-          <div class="card-top"><span>Kelembapan</span><span>💧</span></div>
+          <div class="card-top"><span>Humidity</span><span>💧</span></div>
           <div class="val" id="humVal">--%</div>
-          <div class="sub" id="dewVal">Titik embun: --.-°C</div>
+          <div class="sub" id="dewVal">Dew point: --.-°C</div>
         </div>
 
         <div class="card">
-          <div class="card-top"><span>Angin</span><span>🍃</span></div>
+          <div class="card-top"><span>Wind</span><span>🍃</span></div>
           <div class="val arrow-wrap">
-            <span id="windVal">-- km/j</span>
+            <span id="windVal">-- km/h</span>
             <span class="wind-arrow" id="windArrow">↑</span>
           </div>
-          <div class="sub" id="windMeta">Arah: - (--°) • Gust: -- km/j</div>
+          <div class="sub" id="windMeta">Dir: - (--°) • Gust: -- km/h</div>
         </div>
 
         <div class="card">
-          <div class="card-top"><span>Tekanan</span><span>⏲️</span></div>
+          <div class="card-top"><span>Pressure</span><span>⏲️</span></div>
           <div class="val" id="pressVal">---.- hPa</div>
-          <div class="sub">Barometer stasiun</div>
+          <div class="sub">Station barometer</div>
         </div>
 
         <div class="card">
-          <div class="card-top"><span>Hujan</span><span>🌧️</span></div>
+          <div class="card-top"><span>Rain</span><span>🌧️</span></div>
           <div class="val" id="rain1hVal">0.0 mm</div>
-          <div class="sub" id="rain24hVal">24 jam: 0.0 mm</div>
+          <div class="sub" id="rain24hVal">24h: 0.0 mm</div>
         </div>
       </div>
 
@@ -185,7 +192,7 @@
       </div>
 
       <div class="foot">
-        <span id="updText">Update: -</span>
+        <span id="updText">Updated: -</span>
         <div style="display:flex;align-items:center;gap:8px;">
           <span>Auto-sync 30s</span>
           <button class="btn" id="btnRefresh" type="button">Refresh</button>
@@ -195,29 +202,28 @@
 
     <section class="panel">
       <div class="hist-head">
-        <div class="hist-title" id="histTitle">History (0 entri)</div>
+        <div class="hist-title">Last 1 Hour Trend</div>
         <div class="tabs">
-          <button class="tab active" data-metric="temp" type="button">Suhu</button>
-          <button class="tab" data-metric="press" type="button">Tekanan</button>
-          <button class="tab" data-metric="rain" type="button">Hujan</button>
+          <button class="tab active" data-metric="temp" type="button">Temp</button>
+          <button class="tab" data-metric="press" type="button">Pressure</button>
+          <button class="tab" data-metric="rain" type="button">Rain</button>
         </div>
       </div>
       <canvas id="chartCanvas" width="480" height="150"></canvas>
       <div class="log-list" id="logList"></div>
       <div class="foot" style="margin-top:10px;">
-        <span>Disimpan lokal di browser (maks. 72 jam)</span>
-        <button class="btn" id="btnClearHist" type="button">Hapus Riwayat</button>
+        <span>Current window: last 60 minutes</span>
+        <button class="btn" id="btnClearHist" type="button">Reset</button>
       </div>
     </section>
   </div>
 
   <script>
     const JSON_URL = "./wx.json";
-    const HIST_KEY = "yd2aft_aprs_wx_3d_v1";
-    const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+    const HIST_KEY = "yd2aft_aprs_wx_1h_v1";
+    const ONE_HOUR_MS = 60 * 60 * 1000;
     let activeMetric = "temp";
 
-    // Buat rintik hujan untuk animasi saat cuaca hujan
     (function initRainDrops() {
       const layer = document.getElementById("rainLayer");
       for (let i = 0; i < 24; i++) {
@@ -238,7 +244,7 @@
 
       if (isRain) {
         panel.classList.add("is-raining");
-        condEl.textContent = Number(rainMm) >= 2.5 ? "Hujan Sedang / Lebat" : "Hujan Ringan";
+        condEl.textContent = Number(rainMm) >= 2.5 ? "Moderate / Heavy Rain" : "Light Rain";
         iconBox.innerHTML = `
           <svg width="64" height="56" viewBox="0 0 64 56" fill="none">
             <g class="cloud-bob">
@@ -250,7 +256,7 @@
           </svg>`;
       } else {
         panel.classList.remove("is-raining");
-        condEl.textContent = Number(humPct) >= 85 ? "Berawan Tebal / Lembap" : "Cerah Berawan";
+        condEl.textContent = Number(humPct) >= 85 ? "Overcast / Humid" : "Partly Cloudy";
         iconBox.innerHTML = `
           <svg width="60" height="48" viewBox="0 0 60 48" fill="none">
             <path d="M16 38h28a9 9 0 0 0 .8-18A13 13 0 0 0 19.5 17 8 8 0 0 0 16 38Z" fill="#64748b"/>
@@ -261,7 +267,7 @@
     function loadHistory() {
       try {
         const raw = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
-        const cutoff = Date.now() - THREE_DAYS_MS;
+        const cutoff = Date.now() - ONE_HOUR_MS;
         const clean = Array.isArray(raw) ? raw.filter(item => item && item.ts >= cutoff) : [];
         localStorage.setItem(HIST_KEY, JSON.stringify(clean));
         return clean;
@@ -278,20 +284,19 @@
       if (!last || last.label !== stampKey) {
         list.push({
           ts: Date.now(),
-          label: stampKey || new Date().toLocaleString("id-ID"),
+          label: stampKey || new Date().toLocaleTimeString("en-GB"),
           temp: w.temp_c != null ? Number(w.temp_c) : null,
           press: w.pressure_hpa != null ? Number(w.pressure_hpa) : null,
           rain: w.rain_mm != null ? Number(w.rain_mm) : 0
         });
-        const cutoff = Date.now() - THREE_DAYS_MS;
-        const trimmed = list.filter(x => x.ts >= cutoff).slice(-1500);
+        const cutoff = Date.now() - ONE_HOUR_MS;
+        const trimmed = list.filter(x => x.ts >= cutoff);
         localStorage.setItem(HIST_KEY, JSON.stringify(trimmed));
       }
       return loadHistory();
     }
 
     function renderHistory(list) {
-      document.getElementById("histTitle").textContent = `Riwayat 3 Hari (${list.length} entri)`;
       const canvas = document.getElementById("chartCanvas");
       const ctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height;
@@ -306,7 +311,7 @@
       if (vals.length < 2) {
         ctx.fillStyle = "#94a3b8";
         ctx.font = "12px system-ui, sans-serif";
-        ctx.fillText("Menunggu minimal 2 titik data tersimpan untuk menggambar grafik...", 16, 78);
+        ctx.fillText("Waiting for additional samples within the last hour...", 16, 78);
       } else {
         let minV = Math.min(...vals);
         let maxV = Math.max(...vals);
@@ -340,7 +345,7 @@
       }
 
       const logEl = document.getElementById("logList");
-      const recent = [...list].reverse().slice(0, 30);
+      const recent = [...list].reverse();
       logEl.innerHTML = recent.map(r => `
         <div class="log-row">
           <span class="log-time">${r.label}</span>
@@ -348,7 +353,7 @@
           <span>${r.press != null ? r.press.toFixed(1) + " hPa" : "-"}</span>
           <span>${r.rain != null ? r.rain.toFixed(1) + " mm" : "0.0 mm"}</span>
         </div>
-      `).join("") || `<div class="sub" style="padding:8px;">Belum ada data riwayat.</div>`;
+      `).join("") || `<div class="sub" style="padding:8px;">No samples in the last hour.</div>`;
     }
 
     async function loadWeather() {
@@ -361,17 +366,17 @@
 
         document.getElementById("stationTitle").textContent = `${data.station || "YD2AFT-13"} • APRS WEATHER`;
         document.getElementById("tempVal").textContent = w.temp_c != null ? `${Number(w.temp_c).toFixed(1)}°` : "--.-°";
-        document.getElementById("locText").textContent = `${data.location || "Gununglurah"} (${data.callsign || "YD2AFT"})`;
+        document.getElementById("locText").textContent = `${(data.location || "GUNUNGLURAH").toUpperCase()} (${data.callsign || "YD2AFT"})`;
         document.getElementById("coordText").textContent = `${c.lat ?? "-7.3333"}, ${c.lon ?? "109.1667"} • ${c.aprs_pos || ""}`;
 
         document.getElementById("humVal").textContent = w.humidity_pct != null ? `${w.humidity_pct}%` : "--%";
-        document.getElementById("dewVal").textContent = `Titik embun: ${w.dew_point_c != null ? Number(w.dew_point_c).toFixed(1) + "°C" : "--.-°C"}`;
+        document.getElementById("dewVal").textContent = `Dew point: ${w.dew_point_c != null ? Number(w.dew_point_c).toFixed(1) + "°C" : "--.-°C"}`;
 
         const wSpd = w.wind_speed_kmh != null ? Number(w.wind_speed_kmh).toFixed(1) : "--.-";
         const wGust = w.wind_gust_kmh != null ? Number(w.wind_gust_kmh).toFixed(1) : "--.-";
         const wDeg = w.wind_deg != null ? Number(w.wind_deg) : null;
-        document.getElementById("windVal").textContent = `${wSpd} km/j`;
-        document.getElementById("windMeta").textContent = `Arah: ${w.wind_dir || "-"} (${wDeg != null ? wDeg + "°" : "-"}) • Gust: ${wGust} km/j`;
+        document.getElementById("windVal").textContent = `${wSpd} km/h`;
+        document.getElementById("windMeta").textContent = `Dir: ${w.wind_dir || "-"} (${wDeg != null ? wDeg + "°" : "-"}) • Gust: ${wGust} km/h`;
         document.getElementById("windArrow").style.transform = `rotate(${wDeg != null ? wDeg : 0}deg)`;
 
         document.getElementById("pressVal").textContent = w.pressure_hpa != null ? `${Number(w.pressure_hpa).toFixed(1)} hPa` : "---.- hPa";
@@ -379,10 +384,10 @@
         const rain1h = w.rain_mm != null ? Number(w.rain_mm) : 0;
         const rain24h = w.rain_24h_mm != null ? Number(w.rain_24h_mm) : 0;
         document.getElementById("rain1hVal").textContent = `${rain1h.toFixed(1)} mm`;
-        document.getElementById("rain24hVal").textContent = `24 jam: ${rain24h.toFixed(1)} mm`;
+        document.getElementById("rain24hVal").textContent = `24h: ${rain24h.toFixed(1)} mm`;
 
         document.getElementById("pktVal").textContent = data.aprs_packet || "-";
-        document.getElementById("updText").textContent = `Update: ${data.updated_at || "-"}`;
+        document.getElementById("updText").textContent = `Updated: ${data.updated_at || "-"}`;
 
         setWeatherVisual(rain1h, w.humidity_pct);
 
