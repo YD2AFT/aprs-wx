@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APRS WX - YD2AFT-13</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; margin: 0; padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .pkt { margin-top: 16px; background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; overflow-x: auto; }
+    .sub { font-size: 13px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <h2 style="margin:0;">Stasiun Cuaca APRS — <span id="st">YD2AFT-13</span></h2>
+        <div class="sub" id="loc">Lokasi: -</div>
+      </div>
+      <div class="sub" id="upd">Update: -</div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="lbl">Suhu</div><div class="val" id="temp">- °C</div></div>
+      <div class="card"><div class="lbl">Kelembapan</div><div class="val" id="hum">- %</div></div>
+      <div class="card"><div class="lbl">Tekanan Udara</div><div class="val" id="press">- hPa</div></div>
+      <div class="card"><div class="lbl">Angin</div><div class="val" id="wind">-</div></div>
+      <div class="card"><div class="lbl">Hujan</div><div class="val" id="rain">- mm</div></div>
+    </div>
+
+    <div class="pkt" id="pkt">Menunggu data paket APRS...</div>
+  </div>
+
+  <script>
+    async function loadWx() {
+      try {
+        const res = await fetch('wx.json?t=' + Date.now(), { cache: 'no-store' });
+        const d = await res.json();
+        document.getElementById('st').textContent = d.station || 'WX';
+        document.getElementById('loc').textContent = 'Lokasi: ' + (d.location || '-');
+        document.getElementById('upd').textContent = 'Update: ' + (d.updated_at || '-');
+        document.getElementById('temp').textContent = (d.temp_c ?? '-') + ' °C';
+        document.getElementById('hum').textContent = (d.humidity_pct ?? '-') + ' %';
+        document.getElementById('press').textContent = (d.pressure_hpa ?? '-') + ' hPa';
+        document.getElementById('wind').textContent = (d.wind_dir || '-') + ' ' + (d.wind_speed_kmh ?? '-') + ' km/j';
+        document.getElementById('rain').textContent = (d.rain_mm ?? '-') + ' mm';
+        document.getElementById('pkt').textContent = d.aprs_packet || '-';
+      } catch (e) {
+        document.getElementById('upd').textContent = 'Gagal memuat data cuaca';
+      }
+    }
+    loadWx();
+    setInterval(loadWx, 30000);
+  </script>
+</body>
+</html>
