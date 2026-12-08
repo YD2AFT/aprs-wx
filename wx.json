@@ -1,0 +1,12 @@
+{
+  "station": "YD2AFT-13",
+  "location": "Gununglurah",
+  "updated_at": "2026-12-09 00:35:00 WIB",
+  "aprs_packet": "@081735z0720.00S/10910.00E_.../g...t081r000p000P000h78b1008",
+  "temp_c": 27.5,
+  "humidity_pct": 78,
+  "pressure_hpa": 1008.0,
+  "wind_speed_kmh": 5.0,
+  "wind_dir": "E",
+  "rain_mm": 0.0
+}
