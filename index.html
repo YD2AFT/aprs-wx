@@ -3,58 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APRS WX - YD2AFT-13</title>
+  <title>APRS Weather Station — YD2AFT-13</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; margin: 0; padding: 16px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    .hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
-    .lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
-    .val { font-size: 24px; font-weight: 700; margin-top: 6px; }
-    .pkt { margin-top: 16px; background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; overflow-x: auto; }
-    .sub { font-size: 13px; color: #94a3b8; }
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --card: #162032;
+      --border: #263349;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #132238 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .callsign {
+      color: var(--accent);
+    }
+
+    .meta {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-box {
+      text-align: right;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .badge.err {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .badge.err .dot {
+      background: var(--warn);
+    }
+
+    .updated {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    .card-value {
+      margin-top: 8px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .card-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .packet-box {
+      margin-top: 14px;
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .packet-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .packet-code {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hdr">
-      <div>
-        <h2 style="margin:0;">Stasiun Cuaca APRS — <span id="st">YD2AFT-13</span></h2>
-        <div class="sub" id="loc">Lokasi: -</div>
+  <div class="container">
+    <div class="panel">
+      <div class="header">
+        <div class="title-group">
+          <h1>APRS WX <span class="callsign" id="st">YD2AFT-13</span></h1>
+          <div class="meta" id="loc">Gununglurah • Fixed Weather Gateway</div>
+        </div>
+        <div class="status-box">
+          <div class="badge" id="badge">
+            <span class="dot"></span>
+            <span id="status-txt">ONLINE</span>
+          </div>
+          <div class="updated" id="upd">Update: -</div>
+        </div>
       </div>
-      <div class="sub" id="upd">Update: -</div>
-    </div>
 
-    <div class="grid">
-      <div class="card"><div class="lbl">Suhu</div><div class="val" id="temp">- °C</div></div>
-      <div class="card"><div class="lbl">Kelembapan</div><div class="val" id="hum">- %</div></div>
-      <div class="card"><div class="lbl">Tekanan Udara</div><div class="val" id="press">- hPa</div></div>
-      <div class="card"><div class="lbl">Angin</div><div class="val" id="wind">-</div></div>
-      <div class="card"><div class="lbl">Hujan</div><div class="val" id="rain">- mm</div></div>
-    </div>
+      <div class="grid">
+        <div class="card">
+          <div class="card-label">Suhu Udara</div>
+          <div class="card-value" id="temp">- °C</div>
+          <div class="card-sub">Temperatur sekitar</div>
+        </div>
 
-    <div class="pkt" id="pkt">Menunggu data paket APRS...</div>
+        <div class="card">
+          <div class="card-label">Kelembapan</div>
+          <div class="card-value" id="hum">- %</div>
+          <div class="card-sub">Kelembapan relatif (RH)</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Tekanan Udara</div>
+          <div class="card-value" id="press">- hPa</div>
+          <div class="card-sub">Barometer permukaan</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Kecepatan Angin</div>
+          <div class="card-value" id="wind-spd">- km/j</div>
+          <div class="card-sub" id="wind-dir">Arah: -</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Curah Hujan</div>
+          <div class="card-value" id="rain">- mm</div>
+          <div class="card-sub">Akumulasi hujan</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Sumber Data</div>
+          <div class="card-value" style="font-size:17px;">APRS-IS</div>
+          <div class="card-sub">Auto-refresh tiap 30 dtk</div>
+        </div>
+      </div>
+
+      <div class="packet-box">
+        <div class="packet-title">Raw APRS Weather Packet</div>
+        <pre class="packet-code" id="pkt">Menunggu data paket APRS...</pre>
+      </div>
+
+      <div class="footer">
+        <span>Stasiun Amatir Radio • YD2AFT</span>
+        <span id="json-src">Source: wx.json</span>
+      </div>
+    </div>
   </div>
 
   <script>
     async function loadWx() {
+      const badge = document.getElementById('badge');
+      const statusTxt = document.getElementById('status-txt');
+
       try {
         const res = await fetch('wx.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
-        document.getElementById('st').textContent = d.station || 'WX';
-        document.getElementById('loc').textContent = 'Lokasi: ' + (d.location || '-');
+
+        document.getElementById('st').textContent = d.station || 'YD2AFT-13';
+        document.getElementById('loc').textContent = (d.location || 'Gununglurah') + ' • Fixed APRS Weather Station';
         document.getElementById('upd').textContent = 'Update: ' + (d.updated_at || '-');
+
         document.getElementById('temp').textContent = (d.temp_c ?? '-') + ' °C';
         document.getElementById('hum').textContent = (d.humidity_pct ?? '-') + ' %';
         document.getElementById('press').textContent = (d.pressure_hpa ?? '-') + ' hPa';
-        document.getElementById('wind').textContent = (d.wind_dir || '-') + ' ' + (d.wind_speed_kmh ?? '-') + ' km/j';
+        document.getElementById('wind-spd').textContent = (d.wind_speed_kmh ?? '-') + ' km/j';
+        document.getElementById('wind-dir').textContent = 'Arah: ' + (d.wind_dir || '-');
         document.getElementById('rain').textContent = (d.rain_mm ?? '-') + ' mm';
         document.getElementById('pkt').textContent = d.aprs_packet || '-';
+
+        badge.classList.remove('err');
+        statusTxt.textContent = 'ONLINE';
       } catch (e) {
-        document.getElementById('upd').textContent = 'Gagal memuat data cuaca';
+        badge.classList.add('err');
+        statusTxt.textContent = 'SYNC ERROR';
+        document.getElementById('upd').textContent = 'Gagal memuat wx.json';
       }
     }
+
     loadWx();
     setInterval(loadWx, 30000);
   </script>
