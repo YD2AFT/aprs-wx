@@ -8,14 +8,12 @@
     :root {
       --bg1: #0b1324;
       --bg2: #12233d;
-      --surface: rgba(20, 33, 56, 0.86);
-      --tile: rgba(12, 21, 38, 0.72);
+      --surface: rgba(20, 33, 56, 0.88);
+      --tile: rgba(12, 21, 38, 0.74);
       --border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
       --sub: #9fb0c7;
       --sky: #38bdf8;
-      --rain: #60a5fa;
-      --sun: #fbbf24;
       --ok: #34d399;
       --err: #fbbf24;
     }
@@ -352,7 +350,7 @@
           <span>🌧️</span>
         </div>
         <div class="tile-val" id="rain">-- mm</div>
-        <div class="tile-sub" id="rain-note">Kering</div>
+        <div class="tile-sub" id="rain-note">💧 Kering</div>
       </div>
     </section>
 
@@ -376,11 +374,11 @@
       U: 0, T: 0, B: 90, S2: 180, B2: 270
     };
 
-    function getWindAngle(d) {
-      if (typeof d.wind_deg === 'number' && !Number.isNaN(d.wind_deg)) {
-        return d.wind_deg;
+    function getWindAngle(w) {
+      if (typeof w.wind_deg === 'number' && !Number.isNaN(w.wind_deg)) {
+        return w.wind_deg;
       }
-      const key = String(d.wind_dir || '').trim().toUpperCase();
+      const key = String(w.wind_dir || '').trim().toUpperCase();
       if (key in DIR_TO_DEG) return DIR_TO_DEG[key];
       const num = parseFloat(key);
       return Number.isNaN(num) ? 0 : num;
@@ -434,13 +432,14 @@
         const res = await fetch('wx.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
+        const w = d.weather || d;
 
-        const temp = d.temp_c ?? null;
-        const hum = d.humidity_pct ?? null;
-        const press = d.pressure_hpa ?? null;
-        const spd = d.wind_speed_kmh ?? null;
-        const rain = d.rain_mm ?? 0;
-        const angle = getWindAngle(d);
+        const temp = w.temp_c ?? null;
+        const hum = w.humidity_pct ?? null;
+        const press = w.pressure_hpa ?? null;
+        const spd = w.wind_speed_kmh ?? null;
+        const rain = w.rain_mm ?? 0;
+        const angle = getWindAngle(w);
 
         document.getElementById('st').textContent = d.station || 'YD2AFT-13';
         document.getElementById('loc').textContent = d.location || 'Gununglurah';
@@ -449,7 +448,7 @@
 
         document.getElementById('hum').textContent = hum !== null ? `${hum}%` : '--%';
         document.getElementById('wind-spd').textContent = spd !== null ? `${spd} km/j` : '-- km/j';
-        document.getElementById('wind-dir').textContent = d.wind_dir || '-';
+        document.getElementById('wind-dir').textContent = w.wind_dir || '-';
         document.getElementById('wind-arrow').style.transform = `rotate(${angle}deg)`;
 
         document.getElementById('press').textContent = press !== null ? `${press} hPa` : '-- hPa';
