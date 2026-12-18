@@ -3,18 +3,18 @@
   "callsign": "YD2AFT",
   "location": "Gununglurah",
   "coordinates": {"lat": -7.3333, "lon": 109.1667, "aprs_pos": "0720.00S/10910.00E"},
-  "updated_at": "2026-12-18 09:45:01 WIB",
+  "updated_at": "2026-12-18 09:50:01 WIB",
   "weather": {
-    "temp_c": 24.4,
+    "temp_c": 25.0,
     "dew_point_c": 23.4,
-    "humidity_pct": 94,
+    "humidity_pct": 91,
     "pressure_hpa": 973.5,
     "wind_speed_kmh": 3.2,
-    "wind_gust_kmh": 12.9,
+    "wind_gust_kmh": 14.5,
     "wind_dir": "SSE",
-    "wind_deg": 162,
+    "wind_deg": 156,
     "rain_mm": 0.0,
     "rain_24h_mm": 0.0
   },
-  "aprs_packet": "@180245z0720.00S/10910.00E_live_from_aprs.fi_YD2AFT-13"
+  "aprs_packet": "@180250z0720.00S/10910.00E_live_from_aprs.fi_YD2AFT-13"
 }
